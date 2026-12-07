@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 import pytest
 from custom_components.t_smart.diagnostics import async_get_config_entry_diagnostics
 from custom_components.t_smart.tsmart import TSmartClock, TSmartInvalidResponseError
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant

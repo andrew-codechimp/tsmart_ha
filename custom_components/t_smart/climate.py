@@ -20,7 +20,7 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.temperature import display_temp
 
 from .common import TSmartConfigEntry
@@ -51,13 +51,12 @@ PRESET_MAP = {
 }
 
 AFTER_SET_SLEEP = 2  # Seconds
-_SUPPORTS_NATIVE_TEMPERATURE = hasattr(ClimateEntity, "native_temperature_unit")
 
 
 async def async_setup_entry(
     _hass: HomeAssistant,
     config_entry: TSmartConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the climate platform."""
     coordinator = config_entry.runtime_data.coordinator
@@ -70,9 +69,6 @@ class TSmartClimateEntity(TSmartEntity, ClimateEntity):
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT]
 
-    # Setting the new TURN_ON / TURN_OFF features isn't enough to make stop the
-    # warning message about not setting them
-    _enable_turn_on_off_backwards_compatibility = False
     _attr_supported_features = (
         ClimateEntityFeature.TURN_OFF
         | ClimateEntityFeature.TURN_ON
@@ -142,19 +138,10 @@ class TSmartClimateEntity(TSmartEntity, ClimateEntity):
         """Get the target temperature."""
         return self.coordinator.data.setpoint
 
-    # HACK until 2026.11 min version, expose legacy names only when Home Assistant lacks the native temperature API.
-    if not _SUPPORTS_NATIVE_TEMPERATURE:
-        _attr_temperature_unit = _attr_native_temperature_unit
-        current_temperature = native_current_temperature
-        target_temperature = native_target_temperature
-
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set the target temperature."""
         if temperature := kwargs.get(ATTR_TEMPERATURE):
-            if _SUPPORTS_NATIVE_TEMPERATURE:
-                self._attr_native_target_temperature = temperature
-            else:
-                self._attr_target_temperature = temperature
+            self._attr_native_target_temperature = temperature
 
         hvac_mode = kwargs.get(ATTR_HVAC_MODE, self.hvac_mode)
         self._attr_hvac_mode = hvac_mode

@@ -5,13 +5,13 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-import voluptuous as vol
+import probatio
 
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
-    OptionsFlow,
+    OptionsFlowWithReload,
 )
 from homeassistant.const import (
     CONF_DEVICE_ID,
@@ -36,8 +36,6 @@ from .tsmart import (
 
 _LOGGER = logging.getLogger(__name__)
 
-USER_SCHEMA = vol.Schema({vol.Required(CONF_IP_ADDRESS): str})
-
 CONFIG_VERSION = 3
 
 
@@ -56,13 +54,13 @@ async def _check_connection(
     return {}, configuration
 
 
-def _step_user_data_schema(suggested_ip_address: str | None = None) -> vol.Schema:
+def _step_user_data_schema(suggested_ip_address: str | None = None) -> probatio.Schema:
     """Generate the user step schema."""
-    ip_address = vol.Required(CONF_IP_ADDRESS)
+    ip_address = probatio.Required(CONF_IP_ADDRESS)
     if suggested_ip_address:
         ip_address.description = {"suggested_value": suggested_ip_address}
 
-    return vol.Schema({ip_address: str})
+    return probatio.Schema({ip_address: str})
 
 
 STEP_USER_DATA_SCHEMA = _step_user_data_schema()
@@ -79,7 +77,7 @@ class TSmartConfigFlowHandler(ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     @callback
-    def async_get_options_flow(_config_entry: ConfigEntry) -> OptionsFlow:
+    def async_get_options_flow(_config_entry: ConfigEntry) -> OptionsFlowWithReload:
         """Get the options flow for this handler."""
         return OptionsFlowHandler()
 
@@ -163,7 +161,6 @@ class TSmartConfigFlowHandler(ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         schema = _step_user_data_schema(entry.data[CONF_IP_ADDRESS])
         if user_input:
-            user_input[CONF_IP_ADDRESS]
             errors, configuration = await _check_connection(
                 user_input[CONF_IP_ADDRESS],
             )
@@ -171,7 +168,7 @@ class TSmartConfigFlowHandler(ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(configuration.device_id)
                 self._abort_if_unique_id_mismatch()
                 return self.async_update_reload_and_abort(
-                    self._get_reconfigure_entry(),
+                    entry,
                     data_updates={
                         CONF_IP_ADDRESS: user_input[CONF_IP_ADDRESS],
                     },
@@ -183,19 +180,19 @@ class TSmartConfigFlowHandler(ConfigFlow, domain=DOMAIN):
         )
 
 
-class OptionsFlowHandler(OptionsFlow):
+class OptionsFlowHandler(OptionsFlowWithReload):
     """Handle TSmart Thermostat options."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Manage the Transmission options."""
+        """Manage the T-Smart options."""
         if user_input is not None:
             return self.async_create_entry(title="", data=user_input)
 
-        options = vol.Schema(
+        options = probatio.Schema(
             {
-                vol.Required(
+                probatio.Required(
                     CONF_TEMPERATURE_MODE,
                     default=self.config_entry.options.get(
                         CONF_TEMPERATURE_MODE, TEMPERATURE_MODE_HIGH

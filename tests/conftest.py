@@ -16,11 +16,11 @@ from custom_components.t_smart.tsmart import (
     TSmartStatus,
 )
 from freezegun.api import FrozenDateTimeFactory
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     load_json_object_fixture,
 )
-from pytest_homeassistant_custom_component.syrupy import HomeAssistantSnapshotExtension
+from pytest_homeassistant.syrupy import HomeAssistantSnapshotExtension
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.const import CONF_DEVICE_ID, CONF_IP_ADDRESS
@@ -30,11 +30,6 @@ from homeassistant.const import CONF_DEVICE_ID, CONF_IP_ADDRESS
 def snapshot(snapshot: SnapshotAssertion) -> SnapshotAssertion:
     """Use Home Assistant's snapshot serializer."""
     return snapshot.use_extension(HomeAssistantSnapshotExtension)
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
-    """Enable custom integrations in Home Assistant."""
 
 
 @pytest.fixture(autouse=True)
@@ -111,7 +106,7 @@ def enable_all_entities() -> Generator[None]:
 def mock_setup_entry() -> Generator[AsyncMock]:
     """Isolate config flow tests from platform setup."""
     with patch(
-        "custom_components.t_smart.async_setup_entry", return_value=True
+        "custom_components.t_smart.async_setup_entry", return_value=None
     ) as setup:
         yield setup
 

@@ -17,7 +17,7 @@ from custom_components.t_smart.tsmart import (
     TSmartInvalidResponseError,
 )
 from freezegun.api import FrozenDateTimeFactory
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     async_fire_time_changed,
     load_json_object_fixture,
@@ -28,6 +28,7 @@ from syrupy.assertion import SnapshotAssertion
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_IP_ADDRESS, Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
@@ -274,6 +275,8 @@ async def test_rediscover_changed_ip(
     assert mock_config_entry.runtime_data.device.ip_address == "192.0.2.20"
     assert hass.states.get("sensor.water_heater_current_temperature").state == "55.0"
     mock_discovery.assert_awaited_once_with()
+    assert mock_device.async_get_configuration.await_count == 2
+    mock_device.async_get_status.assert_awaited_once_with()
 
 
 async def test_rediscovery_wrong_device(
@@ -383,6 +386,7 @@ async def test_first_status_failure(
 
     assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
     assert reason in mock_config_entry.reason
+    assert not hasattr(mock_config_entry, "runtime_data")
     assert not er.async_entries_for_config_entry(
         er.async_get(hass), mock_config_entry.entry_id
     )
@@ -391,32 +395,41 @@ async def test_first_status_failure(
 
 
 @pytest.mark.parametrize(
-    ("temperature_mode", "expected_temperature"),
+    ("temperature_mode", "expected_temperature", "reload_count"),
     [
-        pytest.param(TEMPERATURE_MODE_LOW, "45.0", id="low"),
-        pytest.param(TEMPERATURE_MODE_AVERAGE, "50.0", id="average"),
+        pytest.param(TEMPERATURE_MODE_LOW, "45.0", 1, id="low"),
+        pytest.param(TEMPERATURE_MODE_AVERAGE, "50.0", 1, id="average"),
+        pytest.param(TEMPERATURE_MODE_HIGH, "55.0", 0, id="unchanged"),
     ],
 )
 async def test_options_reload(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     mock_device: MagicMock,
+    *,
     temperature_mode: str,
     expected_temperature: str,
+    reload_count: int,
 ) -> None:
-    """Reload a loaded entry through the options flow and apply the selected sensor."""
-    await setup_integration(hass, mock_config_entry)
-    old_coordinator = mock_config_entry.runtime_data.coordinator
-    assert old_coordinator.temperature_mode == TEMPERATURE_MODE_HIGH
+    """Reload once for changed options and apply the selected sensor."""
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        mock_config_entry, options={CONF_TEMPERATURE_MODE: TEMPERATURE_MODE_HIGH}
+    )
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
     result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
 
-    await hass.config_entries.options.async_configure(
-        result["flow_id"], {CONF_TEMPERATURE_MODE: temperature_mode}
-    )
-    await hass.async_block_till_done()
+    with patch.object(
+        hass.config_entries, "async_reload", wraps=hass.config_entries.async_reload
+    ) as reload_entry:
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], {CONF_TEMPERATURE_MODE: temperature_mode}
+        )
+        await hass.async_block_till_done()
 
+    assert reload_entry.await_count == reload_count
     assert mock_config_entry.state is ConfigEntryState.LOADED
-    assert mock_config_entry.runtime_data.coordinator is not old_coordinator
     assert (
         mock_config_entry.runtime_data.coordinator.temperature_mode == temperature_mode
     )
@@ -424,12 +437,12 @@ async def test_options_reload(
         hass.states.get("sensor.water_heater_current_temperature").state
         == expected_temperature
     )
-    assert mock_device.async_get_configuration.await_count == 2
-    assert mock_device.async_get_status.await_count == 2
+    assert mock_device.async_get_configuration.await_count == 1 + reload_count
+    assert mock_device.async_get_status.await_count == 1 + reload_count
 
 
 @pytest.mark.usefixtures("mock_device")
-async def test_unload_removes_update_listener(
+async def test_update_options_after_unload(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> None:
     """Changing options after unload must not reload an inactive entry."""
@@ -447,13 +460,13 @@ async def test_unload_removes_update_listener(
     assert mock_config_entry.state is ConfigEntryState.NOT_LOADED
 
 
-async def test_setup_retry_cleans_listener(
+async def test_options_reload_after_setup_retry(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     mock_device: MagicMock,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """A failed setup must not leave an extra update listener after a successful retry."""
+    """A successful setup retry supports reloading through the options flow."""
     mock_config_entry.add_to_hass(hass)
     mock_device.async_get_configuration.side_effect = ConnectionRefusedError
     assert not await hass.config_entries.async_setup(mock_config_entry.entry_id)
@@ -465,8 +478,9 @@ async def test_setup_retry_cleans_listener(
     await hass.async_block_till_done(wait_background_tasks=True)
     assert mock_config_entry.state is ConfigEntryState.LOADED
 
-    hass.config_entries.async_update_entry(
-        mock_config_entry, options={CONF_TEMPERATURE_MODE: TEMPERATURE_MODE_LOW}
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_TEMPERATURE_MODE: TEMPERATURE_MODE_LOW}
     )
     await hass.async_block_till_done()
 
@@ -474,3 +488,27 @@ async def test_setup_retry_cleans_listener(
     assert mock_device.async_get_configuration.await_count == 3
     assert mock_device.async_get_status.await_count == 2
     assert hass.states.get("sensor.water_heater_current_temperature").state == "45.0"
+
+
+@pytest.mark.usefixtures("mock_tsmart")
+async def test_reconfigure_loaded_entry(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_device: MagicMock,
+) -> None:
+    """Reconfigure a running thermostat with a single reload."""
+    await setup_integration(hass, mock_config_entry)
+    result = await mock_config_entry.start_reconfigure_flow(hass)
+
+    new_address = "192.0.2.20"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_IP_ADDRESS: new_address}
+    )
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    assert mock_config_entry.data[CONF_IP_ADDRESS] == new_address
+    assert mock_device.async_get_configuration.await_count == 2
+    assert mock_device.async_get_status.await_count == 2

@@ -18,7 +18,7 @@ from custom_components.t_smart.const import (
     TEMPERATURE_MODE_LOW,
 )
 from custom_components.t_smart.tsmart import TSmartInvalidResponseError, TSmartMode
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     snapshot_platform,
 )

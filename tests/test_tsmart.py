@@ -12,7 +12,7 @@ from custom_components.t_smart.tsmart import (
     TSmart,
     TSmartInvalidResponseError,
 )
-from pytest_homeassistant_custom_component.common import load_json_object_fixture
+from pytest_homeassistant.common import load_json_object_fixture
 
 from .conftest import MockUDP
 
