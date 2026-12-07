@@ -17,7 +17,7 @@ from custom_components.t_smart.tsmart import (
     DiscoveredDevice,
     TSmartInvalidResponseError,
 )
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
 from homeassistant.const import CONF_DEVICE_ID, CONF_IP_ADDRESS
@@ -379,6 +379,7 @@ async def test_options_save(
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], options
     )
+    await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert mock_config_entry.options == options

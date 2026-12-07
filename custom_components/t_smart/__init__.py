@@ -13,9 +13,9 @@ from homeassistant.const import (
     __version__ as HA_VERSION,  # noqa: N812
 )
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.typing import ConfigType
-from homeassistant.helpers.update_coordinator import ConfigEntryNotReady
 
 from .common import TSmartConfigEntry, TSmartData
 from .const import (
@@ -54,14 +54,14 @@ async def async_setup(_hass: HomeAssistant, _config: ConfigType) -> bool:
     return True
 
 
-async def async_migrate_entry(hass: HomeAssistant, entry: TSmartConfigEntry) -> bool:
+async def async_migrate_entry(hass: HomeAssistant, entry: TSmartConfigEntry) -> None:
     """Migrate old entry."""
     _LOGGER.debug("Migrating from version %s", entry.version)
 
     if entry.version == 1:
         # Version 1 -> 2: Migrate entity unique IDs
         entity_registry = er.async_get(hass)
-        device_id = entry.data.get("device_id")
+        device_id = entry.data.get(CONF_DEVICE_ID)
 
         if device_id:
             # Migration map: old unique_id -> (platform, new unique_id)
@@ -102,13 +102,9 @@ async def async_migrate_entry(hass: HomeAssistant, entry: TSmartConfigEntry) -> 
 
     _LOGGER.info("Migration to version %s successful", entry.version)
 
-    return True
 
-
-async def async_setup_entry(hass: HomeAssistant, entry: TSmartConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: TSmartConfigEntry) -> None:
     """Set up T-Smart Thermostat from a config entry."""
-
-    entry.async_on_unload(entry.add_update_listener(_async_update_listener))
 
     device = TSmart(
         entry.data[CONF_IP_ADDRESS],
@@ -145,7 +141,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: TSmartConfigEntry) -> bo
             _LOGGER.debug(
                 "%s: Changed IP address to %s",
                 device.device_id,
-                device.ip_address,
+                discovered_device.ip_address,
             )
             device.ip_address = discovered_device.ip_address
             try:
@@ -167,22 +163,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: TSmartConfigEntry) -> bo
             raise ConfigEntryNotReady(message)
 
     coordinator = TSmartCoordinator(hass=hass, config_entry=entry, device=device)
-    entry.runtime_data = TSmartData(device=device, coordinator=coordinator)
-
     await coordinator.async_config_entry_first_refresh()
     if coordinator.device.request_successful is False:
         message = f"Unable to connect to {coordinator.device.ip_address}"
         raise ConfigEntryNotReady(message)
 
+    entry.runtime_data = TSmartData(device=device, coordinator=coordinator)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    return True
 
 
-async def _async_update_listener(hass: HomeAssistant, entry: TSmartConfigEntry) -> None:
-    """Handle options update."""
-    await hass.config_entries.async_reload(entry.entry_id)
-
-
-async def async_unload_entry(hass: HomeAssistant, entry: TSmartConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: TSmartConfigEntry) -> None:
     """Unload a config entry."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)

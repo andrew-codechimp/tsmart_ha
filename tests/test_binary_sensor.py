@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from custom_components.t_smart.tsmart import TSmartMode
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     snapshot_platform,
 )

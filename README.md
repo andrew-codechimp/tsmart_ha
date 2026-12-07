@@ -32,9 +32,9 @@ _If you want to show your support please_
 <!-- ha-marketplace:exclude-start -->
 ## Installation
 
-If you are moving from the pdw-mb version you should uninstall it first and remove the repository from Marketplace/HACS to avoid confusion. If you see two then select the one with the description starting with new. 
+If you are moving from the pdw-mb version you should uninstall it first and remove the repository from Marketplace to avoid issues. If you see two then select the one with the description starting with new. 
 
-[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=andrew-codechimp&repository=tsmart_ha&category=Integration)
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=andrew-codechimp&repository=tsmart_ha&category=Integration)
 
 **Restart Home Assistant if using HACS**
 
