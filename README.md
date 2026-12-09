@@ -74,7 +74,7 @@ This integration works with all EUROICC water heaters.
 - Smart Bandini
 
 ## Acknowlgements
-Thanks to pdw-mb for the [original](https://github.com/pdw-mb/tsmart_ha) version of this which is no longer maintained.
+Thanks to pdw-mb for the original version of this which is no longer maintained.
 
 <!---->
 
