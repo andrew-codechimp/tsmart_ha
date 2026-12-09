@@ -3,6 +3,7 @@
 
 [![GitHub Activity][commits-shield]][commits]
 [![Downloads][download-latest-shield]]()
+[![Installs][marketplace-installs-shield]][marketplace-install]
 [![marketplace][marketplacebadge]][marketplace]
 [![License][license-shield]](LICENSE)
 
@@ -84,3 +85,5 @@ Thanks to pdw-mb for the [original](https://github.com/pdw-mb/tsmart_ha) version
 [license-shield]: https://img.shields.io/github/license/andrew-codechimp/tsmart_ha.svg?style=for-the-badge
 [marketplace]: https://home-assistant.io/integrations/marketplace
 [marketplacebadge]: https://img.shields.io/badge/Marketplace-Default-41BDF5.svg?style=for-the-badge
+[marketplace-installs-shield]: https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json&query=%24.t_smart.total&style=for-the-badge&label=Marketplace%20installs
+[marketplace-install]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=andrew-codechimp&repository=t_smart&category=integration
