@@ -26,9 +26,9 @@ from pytest_homeassistant.common import (
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.const import (
-    ATTR_UNIT_OF_MEASUREMENT,
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
+    EntityStateAttribute,
     Platform,
     UnitOfTemperature,
 )
@@ -240,7 +240,10 @@ async def test_fahrenheit(
 
     state = hass.states.get(TEMPERATURE_ENTITY_ID)
     assert float(state.state) == expected
-    assert state.attributes[ATTR_UNIT_OF_MEASUREMENT] == UnitOfTemperature.FAHRENHEIT
+    assert (
+        state.attributes[EntityStateAttribute.UNIT_OF_MEASUREMENT]
+        == UnitOfTemperature.FAHRENHEIT
+    )
     assert state.attributes[ATTR_TEMPERATURE_HIGH] == 131.0
     assert state.attributes[ATTR_TEMPERATURE_LOW] == 113.0
     assert state.attributes[ATTR_TEMPERATURE_AVERAGE] == 122.0

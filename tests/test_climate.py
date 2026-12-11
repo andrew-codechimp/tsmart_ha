@@ -25,28 +25,17 @@ from pytest_homeassistant.common import (
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.climate import (
-    ATTR_CURRENT_TEMPERATURE,
-    ATTR_HVAC_ACTION,
-    ATTR_PRESET_MODE,
     DOMAIN as CLIMATE_DOMAIN,
     PRESET_AWAY,
     PRESET_BOOST,
     PRESET_ECO,
-    SERVICE_SET_HVAC_MODE,
-    SERVICE_SET_PRESET_MODE,
-    SERVICE_SET_TEMPERATURE,
+    ClimateEntityStateAttribute,
+    ClimateService,
     ClimateServiceArgument,
     HVACAction,
     HVACMode,
 )
-from homeassistant.const import (
-    ATTR_ENTITY_ID,
-    ATTR_TEMPERATURE,
-    SERVICE_TURN_OFF,
-    SERVICE_TURN_ON,
-    STATE_UNAVAILABLE,
-    Platform,
-)
+from homeassistant.const import STATE_UNAVAILABLE, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
@@ -113,7 +102,7 @@ async def test_hvac_state(
     await setup_integration(hass, mock_config_entry)
     state = hass.states.get(ENTITY_ID)
     assert state.state == expected_mode
-    assert state.attributes[ATTR_HVAC_ACTION] == expected_action
+    assert state.attributes[ClimateEntityStateAttribute.HVAC_ACTION] == expected_action
 
 
 @pytest.mark.parametrize(("preset", "mode"), PRESET_CASES)
@@ -129,7 +118,10 @@ async def test_preset_state(
         mock_device.async_get_status.return_value, mode=mode
     )
     await setup_integration(hass, mock_config_entry)
-    assert hass.states.get(ENTITY_ID).attributes[ATTR_PRESET_MODE] == preset
+    assert (
+        hass.states.get(ENTITY_ID).attributes[ClimateEntityStateAttribute.PRESET_MODE]
+        == preset
+    )
 
 
 @pytest.mark.parametrize(
@@ -157,7 +149,10 @@ async def test_special_mode_preserves_preset(
     )
     await mock_config_entry.runtime_data.coordinator.async_refresh()
     await hass.async_block_till_done()
-    assert hass.states.get(ENTITY_ID).attributes[ATTR_PRESET_MODE] == PRESET_ECO
+    assert (
+        hass.states.get(ENTITY_ID).attributes[ClimateEntityStateAttribute.PRESET_MODE]
+        == PRESET_ECO
+    )
 
 
 @pytest.mark.parametrize(
@@ -182,8 +177,8 @@ async def test_temperature_mode(
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
     state = hass.states.get(ENTITY_ID)
-    assert state.attributes[ATTR_CURRENT_TEMPERATURE] == expected
-    assert state.attributes[ATTR_TEMPERATURE] == 60.0
+    assert state.attributes[ClimateEntityStateAttribute.CURRENT_TEMPERATURE] == expected
+    assert state.attributes[ClimateEntityStateAttribute.TARGET_TEMPERATURE] == 60.0
     assert state.attributes[ATTR_TEMPERATURE_HIGH] == 55.0
     assert state.attributes[ATTR_TEMPERATURE_LOW] == 45.0
     assert state.attributes[ATTR_TEMPERATURE_AVERAGE] == 50.0
@@ -213,8 +208,8 @@ async def test_set_hvac_mode(
     )
     await hass.services.async_call(
         CLIMATE_DOMAIN,
-        SERVICE_SET_HVAC_MODE,
-        {ATTR_ENTITY_ID: ENTITY_ID, ClimateServiceArgument.HVAC_MODE: mode},
+        ClimateService.SET_HVAC_MODE,
+        {"entity_id": ENTITY_ID, ClimateServiceArgument.HVAC_MODE: mode},
         blocking=True,
     )
     mock_device.async_control_set.assert_awaited_once_with(
@@ -227,8 +222,8 @@ async def test_set_hvac_mode(
 @pytest.mark.parametrize(
     ("service", "expected_power", "expected_mode"),
     [
-        pytest.param(SERVICE_TURN_ON, True, HVACMode.HEAT, id="turn-on"),
-        pytest.param(SERVICE_TURN_OFF, False, HVACMode.OFF, id="turn-off"),
+        pytest.param(ClimateService.TURN_ON, True, HVACMode.HEAT, id="turn-on"),
+        pytest.param(ClimateService.TURN_OFF, False, HVACMode.OFF, id="turn-off"),
     ],
 )
 async def test_turn_on_off(
@@ -246,7 +241,7 @@ async def test_turn_on_off(
         mock_device.async_get_status.return_value, power=expected_power
     )
     await hass.services.async_call(
-        CLIMATE_DOMAIN, service, {ATTR_ENTITY_ID: ENTITY_ID}, blocking=True
+        CLIMATE_DOMAIN, service, {"entity_id": ENTITY_ID}, blocking=True
     )
     mock_device.async_control_set.assert_awaited_once_with(
         expected_power, TSmartMode.MANUAL, 60.0
@@ -258,16 +253,25 @@ async def test_turn_on_off(
     ("input_data", "expected_power", "expected_mode"),
     [
         pytest.param(
-            {ATTR_TEMPERATURE: 65}, True, HVACMode.HEAT, id="temperature-only"
+            {ClimateServiceArgument.TEMPERATURE: 65},
+            True,
+            HVACMode.HEAT,
+            id="temperature-only",
         ),
         pytest.param(
-            {ATTR_TEMPERATURE: 65, ClimateServiceArgument.HVAC_MODE: HVACMode.HEAT},
+            {
+                ClimateServiceArgument.TEMPERATURE: 65,
+                ClimateServiceArgument.HVAC_MODE: HVACMode.HEAT,
+            },
             True,
             HVACMode.HEAT,
             id="heat",
         ),
         pytest.param(
-            {ATTR_TEMPERATURE: 65, ClimateServiceArgument.HVAC_MODE: HVACMode.OFF},
+            {
+                ClimateServiceArgument.TEMPERATURE: 65,
+                ClimateServiceArgument.HVAC_MODE: HVACMode.OFF,
+            },
             False,
             HVACMode.OFF,
             id="off",
@@ -293,8 +297,8 @@ async def test_set_temperature(
     )
     await hass.services.async_call(
         CLIMATE_DOMAIN,
-        SERVICE_SET_TEMPERATURE,
-        {ATTR_ENTITY_ID: ENTITY_ID, **input_data},
+        ClimateService.SET_TEMPERATURE,
+        {"entity_id": ENTITY_ID, **input_data},
         blocking=True,
     )
     mock_device.async_control_set.assert_awaited_once_with(
@@ -303,7 +307,7 @@ async def test_set_temperature(
     assert mock_device.async_get_status.await_count == 2
     state = hass.states.get(ENTITY_ID)
     assert state.state == expected_mode
-    assert state.attributes[ATTR_TEMPERATURE] == 65.0
+    assert state.attributes[ClimateEntityStateAttribute.TARGET_TEMPERATURE] == 65.0
 
 
 @pytest.mark.parametrize(("preset", "mode"), PRESET_CASES)
@@ -329,13 +333,16 @@ async def test_set_preset(
     )
     await hass.services.async_call(
         CLIMATE_DOMAIN,
-        SERVICE_SET_PRESET_MODE,
-        {ATTR_ENTITY_ID: ENTITY_ID, ATTR_PRESET_MODE: preset},
+        ClimateService.SET_PRESET_MODE,
+        {"entity_id": ENTITY_ID, ClimateServiceArgument.PRESET_MODE: preset},
         blocking=True,
     )
     mock_device.async_control_set.assert_awaited_once_with(power, mode, 60.0)
     assert mock_device.async_get_status.await_count == 2
-    assert hass.states.get(ENTITY_ID).attributes[ATTR_PRESET_MODE] == preset
+    assert (
+        hass.states.get(ENTITY_ID).attributes[ClimateEntityStateAttribute.PRESET_MODE]
+        == preset
+    )
 
 
 async def test_fahrenheit(
@@ -345,8 +352,8 @@ async def test_fahrenheit(
     hass.config.units = US_CUSTOMARY_SYSTEM
     await setup_integration(hass, mock_config_entry)
     state = hass.states.get(ENTITY_ID)
-    assert state.attributes[ATTR_CURRENT_TEMPERATURE] == 131.0
-    assert state.attributes[ATTR_TEMPERATURE] == 140.0
+    assert state.attributes[ClimateEntityStateAttribute.CURRENT_TEMPERATURE] == 131.0
+    assert state.attributes[ClimateEntityStateAttribute.TARGET_TEMPERATURE] == 140.0
     assert state.attributes[ATTR_TEMPERATURE_HIGH] == 131.0
     assert state.attributes[ATTR_TEMPERATURE_LOW] == 113.0
     assert state.attributes[ATTR_TEMPERATURE_AVERAGE] == 122.0
@@ -356,29 +363,38 @@ async def test_fahrenheit(
     )
     await hass.services.async_call(
         CLIMATE_DOMAIN,
-        SERVICE_SET_TEMPERATURE,
-        {ATTR_ENTITY_ID: ENTITY_ID, ATTR_TEMPERATURE: 149.0},
+        ClimateService.SET_TEMPERATURE,
+        {"entity_id": ENTITY_ID, ClimateServiceArgument.TEMPERATURE: 149.0},
         blocking=True,
     )
     mock_device.async_control_set.assert_awaited_once_with(
         True, TSmartMode.MANUAL, 65.0
     )
-    assert hass.states.get(ENTITY_ID).attributes[ATTR_TEMPERATURE] == 149.0
+    assert (
+        hass.states.get(ENTITY_ID).attributes[
+            ClimateEntityStateAttribute.TARGET_TEMPERATURE
+        ]
+        == 149.0
+    )
 
 
 @pytest.mark.parametrize(
     ("service", "data"),
     [
         pytest.param(
-            SERVICE_SET_HVAC_MODE,
+            ClimateService.SET_HVAC_MODE,
             {ClimateServiceArgument.HVAC_MODE: HVACMode.OFF},
             id="hvac",
         ),
         pytest.param(
-            SERVICE_SET_TEMPERATURE, {ATTR_TEMPERATURE: 65.0}, id="temperature"
+            ClimateService.SET_TEMPERATURE,
+            {ClimateServiceArgument.TEMPERATURE: 65.0},
+            id="temperature",
         ),
         pytest.param(
-            SERVICE_SET_PRESET_MODE, {ATTR_PRESET_MODE: PRESET_ECO}, id="preset"
+            ClimateService.SET_PRESET_MODE,
+            {ClimateServiceArgument.PRESET_MODE: PRESET_ECO},
+            id="preset",
         ),
     ],
 )
@@ -404,7 +420,7 @@ async def test_command_failure(
     mock_device.async_control_set.side_effect = exception
     with pytest.raises(type(exception)):
         await hass.services.async_call(
-            CLIMATE_DOMAIN, service, {ATTR_ENTITY_ID: ENTITY_ID, **data}, blocking=True
+            CLIMATE_DOMAIN, service, {"entity_id": ENTITY_ID, **data}, blocking=True
         )
     assert mock_device.async_get_status.await_count == 1
 
