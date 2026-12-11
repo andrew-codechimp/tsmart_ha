@@ -14,11 +14,7 @@ from homeassistant.components.climate import (
     HVACAction,
     HVACMode,
 )
-from homeassistant.const import (
-    ATTR_TEMPERATURE,
-    PRECISION_TENTHS,
-    UnitOfTemperature,
-)
+from homeassistant.const import PRECISION_TENTHS, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.temperature import display_temp
@@ -140,7 +136,7 @@ class TSmartClimateEntity(TSmartEntity, ClimateEntity):
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set the target temperature."""
-        if temperature := kwargs.get(ATTR_TEMPERATURE):
+        if temperature := kwargs.get(ClimateServiceArgument.TEMPERATURE):
             self._attr_native_target_temperature = temperature
 
         hvac_mode = kwargs.get(ClimateServiceArgument.HVAC_MODE, self.hvac_mode)

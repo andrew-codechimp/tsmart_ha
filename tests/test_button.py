@@ -11,8 +11,8 @@ from pytest_homeassistant.common import (
 )
 from syrupy.assertion import SnapshotAssertion
 
-from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
-from homeassistant.const import ATTR_ENTITY_ID, STATE_UNAVAILABLE, Platform
+from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, ButtonService
+from homeassistant.const import STATE_UNAVAILABLE, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
@@ -82,7 +82,7 @@ async def test_press(
     """Send the matching device command through Home Assistant's button action."""
     await setup_integration(hass, mock_config_entry)
     await hass.services.async_call(
-        BUTTON_DOMAIN, SERVICE_PRESS, {ATTR_ENTITY_ID: entity_id}, blocking=True
+        BUTTON_DOMAIN, ButtonService.PRESS, {"entity_id": entity_id}, blocking=True
     )
     getattr(mock_device, method).assert_awaited_once_with(*arguments)
     assert hass.states.get(entity_id).state == dt_util.utcnow().isoformat()
@@ -113,7 +113,7 @@ async def test_press_failure(
     getattr(mock_device, method).side_effect = exception
     with pytest.raises(type(exception)):
         await hass.services.async_call(
-            BUTTON_DOMAIN, SERVICE_PRESS, {ATTR_ENTITY_ID: entity_id}, blocking=True
+            BUTTON_DOMAIN, ButtonService.PRESS, {"entity_id": entity_id}, blocking=True
         )
     getattr(mock_device, method).assert_awaited_once_with(*arguments)
 
@@ -129,6 +129,9 @@ async def test_unavailable_button(
 
     assert hass.states.get(RESTART_ENTITY_ID).state == STATE_UNAVAILABLE
     await hass.services.async_call(
-        BUTTON_DOMAIN, SERVICE_PRESS, {ATTR_ENTITY_ID: RESTART_ENTITY_ID}, blocking=True
+        BUTTON_DOMAIN,
+        ButtonService.PRESS,
+        {"entity_id": RESTART_ENTITY_ID},
+        blocking=True,
     )
     mock_device.async_restart.assert_not_awaited()
