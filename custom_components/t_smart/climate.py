@@ -5,12 +5,12 @@ import logging
 from typing import Any
 
 from homeassistant.components.climate import (
-    ATTR_HVAC_MODE,
     PRESET_AWAY,
     PRESET_BOOST,
     PRESET_ECO,
     ClimateEntity,
     ClimateEntityFeature,
+    ClimateServiceArgument,
     HVACAction,
     HVACMode,
 )
@@ -143,7 +143,7 @@ class TSmartClimateEntity(TSmartEntity, ClimateEntity):
         if temperature := kwargs.get(ATTR_TEMPERATURE):
             self._attr_native_target_temperature = temperature
 
-        hvac_mode = kwargs.get(ATTR_HVAC_MODE, self.hvac_mode)
+        hvac_mode = kwargs.get(ClimateServiceArgument.HVAC_MODE, self.hvac_mode)
         self._attr_hvac_mode = hvac_mode
 
         if temperature:

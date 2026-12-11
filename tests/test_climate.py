@@ -27,7 +27,6 @@ from syrupy.assertion import SnapshotAssertion
 from homeassistant.components.climate import (
     ATTR_CURRENT_TEMPERATURE,
     ATTR_HVAC_ACTION,
-    ATTR_HVAC_MODE,
     ATTR_PRESET_MODE,
     DOMAIN as CLIMATE_DOMAIN,
     PRESET_AWAY,
@@ -36,6 +35,7 @@ from homeassistant.components.climate import (
     SERVICE_SET_HVAC_MODE,
     SERVICE_SET_PRESET_MODE,
     SERVICE_SET_TEMPERATURE,
+    ClimateServiceArgument,
     HVACAction,
     HVACMode,
 )
@@ -214,7 +214,7 @@ async def test_set_hvac_mode(
     await hass.services.async_call(
         CLIMATE_DOMAIN,
         SERVICE_SET_HVAC_MODE,
-        {ATTR_ENTITY_ID: ENTITY_ID, ATTR_HVAC_MODE: mode},
+        {ATTR_ENTITY_ID: ENTITY_ID, ClimateServiceArgument.HVAC_MODE: mode},
         blocking=True,
     )
     mock_device.async_control_set.assert_awaited_once_with(
@@ -261,13 +261,13 @@ async def test_turn_on_off(
             {ATTR_TEMPERATURE: 65}, True, HVACMode.HEAT, id="temperature-only"
         ),
         pytest.param(
-            {ATTR_TEMPERATURE: 65, ATTR_HVAC_MODE: HVACMode.HEAT},
+            {ATTR_TEMPERATURE: 65, ClimateServiceArgument.HVAC_MODE: HVACMode.HEAT},
             True,
             HVACMode.HEAT,
             id="heat",
         ),
         pytest.param(
-            {ATTR_TEMPERATURE: 65, ATTR_HVAC_MODE: HVACMode.OFF},
+            {ATTR_TEMPERATURE: 65, ClimateServiceArgument.HVAC_MODE: HVACMode.OFF},
             False,
             HVACMode.OFF,
             id="off",
@@ -369,7 +369,11 @@ async def test_fahrenheit(
 @pytest.mark.parametrize(
     ("service", "data"),
     [
-        pytest.param(SERVICE_SET_HVAC_MODE, {ATTR_HVAC_MODE: HVACMode.OFF}, id="hvac"),
+        pytest.param(
+            SERVICE_SET_HVAC_MODE,
+            {ClimateServiceArgument.HVAC_MODE: HVACMode.OFF},
+            id="hvac",
+        ),
         pytest.param(
             SERVICE_SET_TEMPERATURE, {ATTR_TEMPERATURE: 65.0}, id="temperature"
         ),
