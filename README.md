@@ -27,7 +27,7 @@ _Please ⭐ this repo on [GitHub][repository] if you find it useful_
 
 _If you want to show your support please_
 
-[!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/yellow_img.png)](https://www.buymeacoffee.com/codechimp)
+[!["Buy Me A Coffee"](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://www.buymeacoffee.com/codechimp)
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
